@@ -130,7 +130,3 @@ Les contributions sont les bienvenues :
 - Pull Request avec une description claire des changements
 
 ---
-
-## 8. Licence
-
-Préciser ici la licence choisie (MIT, Apache 2.0, propriétaire, etc.).
