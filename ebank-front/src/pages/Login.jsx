@@ -67,6 +67,7 @@ const Login = () => {
                 </div>
                 <input
                   {...register('username', { required: 'Nom d\'utilisateur requis' })}
+                  name="username"
                   type="text"
                   id="username"
                   autoComplete="username"
@@ -89,6 +90,7 @@ const Login = () => {
                 </div>
                 <input
                   {...register('password', { required: 'Mot de passe requis' })}
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
                   id="password"
                   autoComplete="current-password"
