@@ -3,7 +3,7 @@
 Application de banque en ligne composée de :
 
 - **Backend** : API REST Spring Boot (Java 17, Spring Security, JPA/Hibernate, MySQL, JWT)
-- **Frontend** : SPA React + Vite (React Router, Axios, TailwindCSS)
+- **Frontend** : React + Vite (React Router, Axios, TailwindCSS)
 
 ---
 
