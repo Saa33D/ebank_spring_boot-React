@@ -117,11 +117,14 @@ public class BankOperationServiceImpl implements BankOperationService {
 
         // Débit source
         source.setSolde(source.getSolde() - request.getMontant());
+        String destClientName = dest.getClient() != null 
+                ? (dest.getClient().getPrenom() + " " + dest.getClient().getNom())
+                : "compte " + dest.getId();
         BankOperation debitOp = BankOperation.builder()
                 .dateOperation(LocalDateTime.now())
                 .montant(request.getMontant())
                 .type(OperationType.DEBIT)
-                .description("Virement vers compte " + dest.getId()
+                .description("Virement vers " + destClientName
                         + " - " + request.getDescription())
                 .reference(ref)
                 .compte(source)
@@ -129,11 +132,14 @@ public class BankOperationServiceImpl implements BankOperationService {
 
         // Crédit destination
         dest.setSolde(dest.getSolde() + request.getMontant());
+        String sourceClientName = source.getClient() != null 
+                ? (source.getClient().getPrenom() + " " + source.getClient().getNom())
+                : "compte " + source.getId();
         BankOperation creditOp = BankOperation.builder()
                 .dateOperation(LocalDateTime.now())
                 .montant(request.getMontant())
                 .type(OperationType.CREDIT)
-                .description("Virement reçu du compte " + source.getId()
+                .description("Virement reçu de " + sourceClientName
                         + " - " + request.getDescription())
                 .reference(ref)
                 .compte(dest)

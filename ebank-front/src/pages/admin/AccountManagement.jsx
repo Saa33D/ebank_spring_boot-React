@@ -9,6 +9,8 @@ const AccountManagement = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingAccount, setEditingAccount] = useState(null);
+  const [deletingAccount, setDeletingAccount] = useState(null);
 
   useEffect(() => {
     fetchData();
@@ -39,6 +41,18 @@ const AccountManagement = () => {
   const getClientName = (clientId) => {
     const client = clients.find(c => c.id === clientId);
     return client ? `${client.prenom} ${client.nom}` : 'Client inconnu';
+  };
+
+  const handleDelete = async (accountId) => {
+    try {
+      await accountService.deleteAccount(accountId);
+      fetchData();
+      setDeletingAccount(null);
+    } catch (error) {
+      console.error('Erreur lors de la suppression du compte:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Erreur lors de la suppression du compte';
+      alert(errorMessage);
+    }
   };
 
   if (loading) {
@@ -98,10 +112,18 @@ const AccountManagement = () => {
                 </div>
               </div>
               <div className="flex space-x-2">
-                <button className="text-blue-600 hover:text-blue-800">
+                <button 
+                  onClick={() => setEditingAccount(account)}
+                  className="text-blue-600 hover:text-blue-800"
+                  title="Modifier"
+                >
                   <Edit className="w-4 h-4" />
                 </button>
-                <button className="text-red-600 hover:text-red-800">
+                <button 
+                  onClick={() => setDeletingAccount(account)}
+                  className="text-red-600 hover:text-red-800"
+                  title="Supprimer"
+                >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -156,6 +178,27 @@ const AccountManagement = () => {
             setShowCreateForm(false);
             fetchData();
           }}
+        />
+      )}
+
+      {/* Edit Account Modal */}
+      {editingAccount && (
+        <EditAccountModal
+          account={editingAccount}
+          onClose={() => setEditingAccount(null)}
+          onSuccess={() => {
+            setEditingAccount(null);
+            fetchData();
+          }}
+        />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deletingAccount && (
+        <DeleteAccountConfirmModal
+          account={deletingAccount}
+          onClose={() => setDeletingAccount(null)}
+          onConfirm={() => handleDelete(deletingAccount.id)}
         />
       )}
     </div>
@@ -274,6 +317,143 @@ const CreateAccountModal = ({ clients, onClose, onSuccess }) => {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  );
+};
+
+const EditAccountModal = ({ account, onClose, onSuccess }) => {
+  const [formData, setFormData] = useState({
+    solde: account.solde.toString(),
+    status: account.status
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      await accountService.updateAccount(account.id, {
+        solde: parseFloat(formData.solde),
+        status: formData.status
+      });
+      onSuccess();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Erreur lors de la modification du compte');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg p-6 max-w-md w-full">
+        <h2 className="text-xl font-bold mb-4">Modifier le compte</h2>
+        
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm mb-4">
+            {error}
+          </div>
+        )}
+
+        <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+          <p className="text-sm text-gray-600">RIB</p>
+          <p className="text-lg font-semibold text-gray-900">{account.rib}</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Solde</label>
+            <input
+              type="number"
+              name="solde"
+              value={formData.solde}
+              onChange={handleChange}
+              className="input"
+              step="0.01"
+              min="0"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Statut *</label>
+            <select
+              name="status"
+              value={formData.status}
+              onChange={handleChange}
+              className="input"
+              required
+            >
+              <option value="OUVERT">OUVERT</option>
+              <option value="BLOQUE">BLOQUE</option>
+              <option value="CLOTURE">CLOTURE</option>
+            </select>
+          </div>
+
+          <div className="flex space-x-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 btn btn-secondary"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex-1 btn btn-primary"
+            >
+              {loading ? (
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mx-auto"></div>
+              ) : (
+                'Enregistrer'
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+const DeleteAccountConfirmModal = ({ account, onClose, onConfirm }) => {
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg p-6 max-w-md w-full">
+        <h2 className="text-xl font-bold mb-4 text-red-600">Confirmer la suppression</h2>
+        
+        <p className="text-gray-700 mb-6">
+          Êtes-vous sûr de vouloir supprimer le compte <strong>{account.rib}</strong> ?
+          Cette action est irréversible.
+        </p>
+
+        <div className="flex space-x-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 btn btn-secondary"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="flex-1 btn bg-red-600 hover:bg-red-700 text-white"
+          >
+            Supprimer
+          </button>
+        </div>
       </div>
     </div>
   );

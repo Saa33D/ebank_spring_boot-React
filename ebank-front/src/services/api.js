@@ -26,7 +26,11 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+      // Ne pas rediriger si on est déjà sur la page de login (pour éviter le rafraîchissement)
+      // et ne pas rediriger pour les erreurs de login (config.url.includes('/auth/login'))
+      if (!window.location.pathname.includes('/login') && !error.config?.url?.includes('/auth/login')) {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }

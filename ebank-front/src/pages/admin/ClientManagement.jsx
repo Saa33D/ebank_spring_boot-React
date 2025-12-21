@@ -7,6 +7,8 @@ const ClientManagement = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingClient, setEditingClient] = useState(null);
+  const [deletingClient, setDeletingClient] = useState(null);
 
   useEffect(() => {
     fetchClients();
@@ -29,6 +31,18 @@ const ClientManagement = () => {
     client.cin.includes(searchTerm) ||
     client.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleDelete = async (clientId) => {
+    try {
+      await clientService.deleteClient(clientId);
+      fetchClients();
+      setDeletingClient(null);
+    } catch (error) {
+      console.error('Erreur lors de la suppression du client:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Erreur lors de la suppression du client';
+      alert(errorMessage);
+    }
+  };
 
   if (loading) {
     return (
@@ -80,10 +94,18 @@ const ClientManagement = () => {
                 <p className="text-sm text-gray-500">CIN: {client.cin}</p>
               </div>
               <div className="flex space-x-2">
-                <button className="text-blue-600 hover:text-blue-800">
+                <button 
+                  onClick={() => setEditingClient(client)}
+                  className="text-blue-600 hover:text-blue-800"
+                  title="Modifier"
+                >
                   <Edit className="w-4 h-4" />
                 </button>
-                <button className="text-red-600 hover:text-red-800">
+                <button 
+                  onClick={() => setDeletingClient(client)}
+                  className="text-red-600 hover:text-red-800"
+                  title="Supprimer"
+                >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -132,6 +154,27 @@ const ClientManagement = () => {
             setShowCreateForm(false);
             fetchClients();
           }}
+        />
+      )}
+
+      {/* Edit Client Modal */}
+      {editingClient && (
+        <EditClientModal
+          client={editingClient}
+          onClose={() => setEditingClient(null)}
+          onSuccess={() => {
+            setEditingClient(null);
+            fetchClients();
+          }}
+        />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deletingClient && (
+        <DeleteConfirmModal
+          client={deletingClient}
+          onClose={() => setDeletingClient(null)}
+          onConfirm={() => handleDelete(deletingClient.id)}
         />
       )}
     </div>
@@ -277,6 +320,182 @@ const CreateClientModal = ({ onClose, onSuccess }) => {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  );
+};
+
+const EditClientModal = ({ client, onClose, onSuccess }) => {
+  const [formData, setFormData] = useState({
+    nom: client.nom,
+    prenom: client.prenom,
+    cin: client.cin,
+    dateNaissance: client.dateNaissance,
+    email: client.email,
+    adresse: client.adresse
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      await clientService.updateClient(client.id, formData);
+      onSuccess();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Erreur lors de la modification du client');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-screen overflow-y-auto">
+        <h2 className="text-xl font-bold mb-4">Modifier le client</h2>
+        
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm mb-4">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Nom *</label>
+            <input
+              type="text"
+              name="nom"
+              value={formData.nom}
+              onChange={handleChange}
+              className="input"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Prénom *</label>
+            <input
+              type="text"
+              name="prenom"
+              value={formData.prenom}
+              onChange={handleChange}
+              className="input"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">CIN *</label>
+            <input
+              type="text"
+              name="cin"
+              value={formData.cin}
+              onChange={handleChange}
+              className="input"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Date de naissance *</label>
+            <input
+              type="date"
+              name="dateNaissance"
+              value={formData.dateNaissance}
+              onChange={handleChange}
+              className="input"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              className="input"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Adresse *</label>
+            <textarea
+              name="adresse"
+              value={formData.adresse}
+              onChange={handleChange}
+              className="input"
+              rows="3"
+              required
+            />
+          </div>
+
+          <div className="flex space-x-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 btn btn-secondary"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex-1 btn btn-primary"
+            >
+              {loading ? (
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mx-auto"></div>
+              ) : (
+                'Enregistrer'
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+const DeleteConfirmModal = ({ client, onClose, onConfirm }) => {
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg p-6 max-w-md w-full">
+        <h2 className="text-xl font-bold mb-4 text-red-600">Confirmer la suppression</h2>
+        
+        <p className="text-gray-700 mb-6">
+          Êtes-vous sûr de vouloir supprimer le client <strong>{client.prenom} {client.nom}</strong> ?
+          Cette action est irréversible.
+        </p>
+
+        <div className="flex space-x-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 btn btn-secondary"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="flex-1 btn bg-red-600 hover:bg-red-700 text-white"
+          >
+            Supprimer
+          </button>
+        </div>
       </div>
     </div>
   );
